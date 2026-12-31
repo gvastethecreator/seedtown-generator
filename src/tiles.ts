@@ -71,6 +71,7 @@ const TUFT = [".l.l.", "lbl.l", ".bbb."];
 const paintLand = (p: Pix, land: Land, v: number) => {
   const [base, dark, light] = LAND[land];
   p.r(0, 0, T, T, base);
+  if (!v) return;
   const many = v < 5 ? 1 : v < 9 ? 2 : 0;
   for (let k = 0; k < many; k++) {
     const x = 1 + Math.floor(hash(v, k, 1) * 10),
@@ -78,6 +79,9 @@ const paintLand = (p: Pix, land: Land, v: number) => {
     if (land === "sand" || land === "snow" || land === "peak") {
       p.r(x, y, 4, 1, dark);
       p.r(x + 1, y - 1, 2, 1, light);
+    } else if (v % 3 === 1) {
+      p.r(x, y, 3, 1, dark);
+      p.p(x + 1, y - 1, light);
     } else p.art(x, y, TUFT, { l: light, b: dark });
   }
   if (v === 9) {
@@ -157,17 +161,21 @@ export const landTile = (t: Tiles, land: Land, v: number, over?: Land, m = 255) 
       }
   });
 
-export const waterTile = (t: Tiles, m: number, land: Land, v: number) =>
-  t.get(`water-${land}-${m}-${v}`, true, (p) => {
-    paintLand(p, land, 0);
-    const [base, dark, light] = LAND[land],
+export const waterTile = (t: Tiles, m: number, land: Land | undefined, v: number) =>
+  t.get(`water-${land ?? "deep"}-${m}-${v}`, true, (p) => {
+    const [base, dark, light] = LAND[land ?? "grass"],
       W = C.water,
       soft = land === "sand" || land === "snow";
     for (let y = 0; y < T; y++)
       for (let x = 0; x < T; x++) {
         const [d, north] = depth(m, x, y);
         const bank = north ? 7 : 2.6;
-        let c =
+        const wet = ((x * 3 + y * 7) & 3) === 0;
+        if (!land) {
+          p.p(x, y, d < (wet ? 7 : 5) ? W[2] : W[1]);
+          continue;
+        }
+        const c =
           d < 1.4
             ? base
             : d < 2.2
@@ -176,22 +184,13 @@ export const waterTile = (t: Tiles, m: number, land: Land, v: number) =>
                 : dark
               : d < bank
                 ? soft
-                  ? d < 4
-                    ? C.sand[1]
-                    : C.sand[0]
-                  : d < 4.4
-                    ? C.brown[2]
-                    : C.brown[1]
-                : d < bank + 1.2
+                  ? C.sand[d < 4 ? 1 : 0]
+                  : C.brown[d < 4 ? 3 : 2]
+                : d < bank + 1.1
                   ? W[4]
-                  : d < bank + 4
+                  : d < bank + (wet ? 6 : 5)
                     ? W[3]
-                    : d < bank + 6.5
-                      ? (x + y) % 2 && d > bank + 5
-                        ? W[1 + 1]
-                        : W[2]
-                      : W[2];
-        if (d >= bank + 9) c = W[2];
+                    : W[2];
         p.p(x, y, c);
       }
     if (m === 255) {
@@ -444,10 +443,25 @@ export const treeStamp = (t: Tiles, kind: Plant, v: number) =>
       p.r(14, 32, 2, 11, B[2]);
       p.p(12, 42, B[1]);
       p.p(19, 42, B[1]);
-      leaves(p, 9, 22, 8, 8, R, v);
-      leaves(p, 23, 21, 8, 8, R, v + 7);
-      leaves(p, 16, 26, 10, 8, R, v + 3);
-      leaves(p, 16, 13, 11, 11, R, v + 5);
+      p.r(15, 32, 1, 8, B[3]);
+      p.r(11, 42, 4, 2, B[1]);
+      p.r(16, 42, 5, 2, B[1]);
+      leaves(p, 16, 26, 11, 8, R, v + 3);
+      leaves(p, 9, 21 + v, 8, 7, R, v);
+      leaves(p, 23, 23 - v * 2, 8, 8, R, v + 7);
+      leaves(p, 14 + v, 16, 10, 9, R, v + 5);
+      leaves(p, 18 - v * 3, 10 + v, 8, 7, R, v + 13);
+      if (kind === "oak") {
+        for (const [x, y] of [
+          [8, 17],
+          [16, 8],
+          [21, 16],
+          [13, 22],
+        ]) {
+          p.r(x - v, y, 3, 1, G[4]);
+          p.r(x - v + 1, y - 1, 2, 1, G[5]);
+        }
+      }
     },
   );
 export const bushTile = (t: Tiles, kind: string, v: number) =>
@@ -532,7 +546,10 @@ const paintHouse = (p: Pix, b: HouseLook) => {
     stone = b.role === "barracks" || b.role === "chapel" || b.role === "library";
   const v = b.variant,
     dx = b.door * T,
-    top = b.role === "chapel" || b.role === "library" ? 10 : 14;
+    inn = b.role === "inn",
+    forge = b.role === "workshop",
+    top =
+      b.role === "chapel" || b.role === "library" ? 10 : forge ? 20 : inn ? 12 : 14 + (v % 3) * 2;
   // Wall
   for (let y = wall - 4; y < H - 1; y++)
     for (let x = 2; x < W - 2; x++) {
@@ -602,7 +619,8 @@ const paintHouse = (p: Pix, b: HouseLook) => {
   // Roof
   const eave = wall + 1;
   for (let y = top; y < eave; y++) {
-    const slope = Math.max(0, Math.round((6 * (eave - y - 14)) / (eave - top))),
+    const hip = forge || b.role === "barracks" ? 0 : inn ? 12 : 4 + (v % 3) * 3,
+      slope = Math.max(0, Math.round((hip * (eave - y - 4)) / (eave - top))),
       x0 = slope,
       x1 = W - slope;
     const row = Math.floor((y - top) / 5),
@@ -611,12 +629,13 @@ const paintHouse = (p: Pix, b: HouseLook) => {
       const tile = Math.floor((x + (row % 2) * 4) / 8),
         joint = (x + (row % 2) * 4) % 8 === 0,
         k = hash(tile, row, v + b.w);
-      let c = in5 === 4 ? R[0] : joint ? R[1] : k > 0.82 ? R[3] : k < 0.14 ? R[1] : R[2];
-      if (in5 === 0 && !joint && k > 0.35) c = R[3];
+      let c = in5 === 4 ? R[1] : joint && in5 > 1 ? R[1] : k > 0.88 ? R[3] : R[2];
+      if (x > x1 - 6 || y >= eave - 6) c = in5 === 4 ? R[0] : R[1];
+      if (in5 === 0 && !joint && k > 0.35 && x < x1 - 6) c = R[3];
       if (y < top + 2) c = R[4];
       else if (y === top + 2) c = R[1];
       if (y > eave - 3) c = y === eave - 1 ? R[0] : R[1];
-      if (x < x0 + 2 || x >= x1 - 2) c = x === x0 || x === x1 - 1 ? B[0] : B[3];
+      if (x < x0 + 2 || x >= x1 - 2) c = x === x0 || x === x1 - 1 ? B[0] : x < x0 + 2 ? R[4] : R[1];
       p.p(x, y, c);
     }
   }
@@ -647,6 +666,49 @@ const paintHouse = (p: Pix, b: HouseLook) => {
       p.p(cx - 2, eave - 6, C.lamp[3]);
     }
   }
+  // A lantern tower on the inn, visible above its neighbors.
+  if (inn) {
+    const x = dx + 8;
+    p.r(x - 8, 8, 16, 15, B[0]);
+    p.r(x - 7, 10, 14, 11, L[2]);
+    p.r(x - 5, 11, 10, 9, B[1]);
+    for (const i of [-4, -1, 2]) {
+      p.r(x + i, 12, 2, 6, C.lamp[1]);
+      p.r(x + i, 12, 2, 3, C.lamp[3]);
+    }
+    for (let j = 0; j < 9; j++) {
+      const w = 1 + j;
+      p.r(x - w, j + 1, 2 * w, 1, C.red[j === 8 ? 0 : 1]);
+      if (j < 8) p.r(x - w, j + 1, w + 1, 1, C.red[3]);
+    }
+    p.r(x - 1, 0, 2, 3, C.gold[4]);
+    p.r(x - 10, 21, 20, 2, B[1]);
+    // Scalloped fabric and two posts frame the actual entrance.
+    for (const i of [-10, 8]) {
+      p.r(x + i, H - 21, 2, 20, B[0]);
+      p.r(x + i, H - 19, 1, 16, B[3]);
+      p.r(x + i - 1, H - 3, 4, 2, S[1]);
+    }
+    for (let i = 0; i < 5; i++) {
+      const cloth = i % 2 ? L : C.red,
+        left = x - 10 + i * 4;
+      p.r(left, H - 26, 4, 6, cloth[2]);
+      p.r(left, H - 25, 4, 2, cloth[3]);
+      p.r(left, H - 21, 4, 2, cloth[1]);
+      p.r(left + 1, H - 19, 2, 1, cloth[1]);
+    }
+  } else if (b.role === "house" && !(v % 2)) {
+    const x = dx + 8;
+    p.r(x - 6, top + 6, 12, 11, B[0]);
+    p.r(x - 5, top + 7, 10, 9, L[1]);
+    p.r(x - 3, top + 8, 6, 8, B[1]);
+    p.r(x - 2, top + 9, 4, 5, C.lamp[2]);
+    p.r(x, top + 9, 1, 5, B[0]);
+    for (let j = 0; j < 7; j++) {
+      p.r(x - j - 1, top + j, 2 * j + 2, 2, R[0]);
+      p.r(x - j, top + j, j + 1, 1, R[4]);
+    }
+  }
   // Chimney, tower or sign
   if (b.role === "chapel") {
     const x = b.door < b.w / 2 ? W - 20 : 5;
@@ -663,6 +725,22 @@ const paintHouse = (p: Pix, b: HouseLook) => {
       p.r(x + 7 - h, y, h * 2, 1, y > 7 ? R[0] : R[2]);
       p.r(x + 7 - h, y, Math.max(1, h >> 1), 1, R[3]);
     }
+  } else if (forge) {
+    const x = b.door < b.w / 2 ? W - 12 : 12;
+    for (let j = 0; j < 24; j++) {
+      const w = 4 + Math.floor(j / 6);
+      p.r(x - w, 4 + j, 2 * w, 1, B[0]);
+      p.r(x - w + 1, 4 + j, w + 1, 1, j % 4 ? C.red[2] : C.red[1]);
+      if (j % 4) p.p(x - (Math.floor(j / 4) % 2) * 2, 4 + j, C.red[1]);
+    }
+    p.r(x - 6, 4, 12, 4, S[0]);
+    p.r(x - 6, 4, 12, 1, S[4]);
+    p.r(x - 3, 4, 6, 1, C.ink);
+    p.r(dx + 2, H - 19, 12, 18, C.ink);
+    p.r(dx + 3, H - 11, 10, 9, C.red[1]);
+    p.r(dx + 4, H - 8, 8, 5, C.lamp[0]);
+    p.r(dx + 5, H - 6, 6, 3, C.lamp[2]);
+    for (let j = 0; j < 3; j++) p.r(dx + 4 + j * 3, H - 9, 1, 7, B[0]);
   } else if (b.role !== "barracks") {
     const x = b.door < b.w / 2 ? W - 16 : 8;
     p.r(x, 4, 8, 16, S[0]);
@@ -687,14 +765,14 @@ const paintHouse = (p: Pix, b: HouseLook) => {
     p.r(x, y, 12, 1, B[0]);
     p.r(x + 1, y + 1, 10, 9, B[0]);
     p.r(x + 2, y + 2, 8, 7, b.role === "clinic" ? C.plaster[3] : B[4]);
-    const Q = { a: B[0], b: C.lamp[1], c: C.red[2], d: C.slate[2] };
+    const Q = { a: B[0], b: C.lamp[1], c: C.green[1], d: C.slate[2] };
     p.art(
       x + 3,
       y + 3,
       {
         inn: ["bbb...", "bbbaa.", "bbba.a", "bbbaa.", "bbb..."],
         workshop: [".aaaa.", "..aa..", "..aa..", "..aa..", "..aa.."],
-        clinic: ["..cc..", "..cc..", "cccccc", "..cc..", "..cc.."],
+        clinic: ["...ccc", "..cccc", "c.ccc.", ".cc...", "..c..."],
         library: ["dd..dd", "dddddd", "d.dd.d", "dddddd", "dd..dd"],
         warehouse: ["aaaaaa", "a.aa.a", "aaaaaa", "a.aa.a", "aaaaaa"],
       }[b.role]!,

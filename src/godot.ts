@@ -79,7 +79,7 @@ const scene = (p: Place): string => {
   );
   out.push(
     '[node name="Dusk" type="CanvasModulate" parent="."]',
-    `color = ${dark ? "Color(0.62, 0.54, 0.66, 1)" : "Color(0.66, 0.58, 0.78, 1)"}`,
+    `color = ${dark ? "Color(0.62, 0.54, 0.66, 1)" : "Color(0.88, 0.88, 0.93, 1)"}`,
     "",
     '[node name="Lights" type="Node2D" parent="."]',
     "z_index = 3",

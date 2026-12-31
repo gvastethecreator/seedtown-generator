@@ -1,4 +1,5 @@
 import { destination } from "./text";
+import { chimney, ripple, scuff } from "./effects";
 import { heroSheet } from "./hero";
 import { hash, type Pixels } from "./pix";
 import { T, COLUMNS, solidAt, type Place, type World } from "./place";
@@ -31,6 +32,8 @@ interface Drawn {
   below: HTMLCanvasElement;
   above: HTMLCanvasElement;
   bones: HTMLCanvasElement;
+  water: { x: number; y: number; phase: number }[];
+  tips: { x: number; y: number; phase: number; tile: number }[];
   labels: { x: number; y: number; title: string; file: string }[];
 }
 export function renderer(root: HTMLElement, screen: HTMLCanvasElement) {
@@ -101,6 +104,8 @@ export function renderer(root: HTMLElement, screen: HTMLCanvasElement) {
         T,
         T,
       );
+    const water: Drawn["water"] = [],
+      tips: Drawn["tips"] = [];
     o.fillStyle = "rgba(20,16,30,.8)";
     o.fillRect(0, 0, bone.width, bone.height);
     for (const c of [a, b, o]) c.translate(-x0 * T, -y0 * T);
@@ -108,7 +113,24 @@ export function renderer(root: HTMLElement, screen: HTMLCanvasElement) {
       for (let x = x0; x < x1; x++) {
         const i = y * p.w + x;
         for (const l of [p.ground, p.detail, p.base]) put(b, l[i], x, y);
-        put(a, p.above[i], x, y);
+        const crown = p.above[i],
+          name = world.tiles.list[crown - 1]?.name;
+        if (name?.startsWith("tree-") && name.endsWith(",0")) {
+          const root = name.endsWith("/0,0") ? x : x - 1;
+          tips.push({
+            x: x * T,
+            y: y * T,
+            phase: root * 0.47 + y * 0.24 + hash(root, y) * 0.4,
+            tile: crown - 1,
+          });
+        } else put(a, crown, x, y);
+        const ground = world.tiles.list[p.ground[i] - 1]?.name;
+        if (ground?.startsWith("water-") && ground.includes("-255-") && hash(x, y, 40) < 0.19)
+          water.push({
+            x: x * T + 8,
+            y: y * T + 6 + Math.floor(hash(x, y, 44) * 5),
+            phase: hash(x, y, 41) * 2,
+          });
         if (!p.ground[i]) continue;
         if (solidAt(world.tiles, p, x, y)) {
           o.fillStyle = "rgba(240,106,74,.26)";
@@ -151,7 +173,18 @@ export function renderer(root: HTMLElement, screen: HTMLCanvasElement) {
       o.fillStyle = "#ffd36b";
       o.fillRect(d.x * T + 6, d.y * T + 5, 4, 6);
     }
-    cache = { p, x0, y0, x1, y1, below, above, bones: bone, labels };
+    // Cast shadows once into the terrain cache, never over the walker.
+    b.fillStyle = "rgba(37,24,51,.25)";
+    for (const { house } of p.doors) {
+      if (!house) continue;
+      const x = house.x * T,
+        y = (house.y + house.h) * T;
+      for (let j = 0; j < 6; j++) {
+        b.fillRect(x + 3 + j, y + j, house.w * T - 3, 1);
+        b.fillRect(x + house.w * T - 1 + j, y - 24 + j, 1, 24);
+      }
+    }
+    cache = { p, x0, y0, x1, y1, below, above, bones: bone, labels, water, tips };
     return cache;
   }
 
@@ -177,7 +210,10 @@ export function renderer(root: HTMLElement, screen: HTMLCanvasElement) {
     return [f(px, VW, place.w * T), f(py - 6, VH, place.h * T)];
   };
 
+  let lastStep = 0;
+  const tracks: { x: number; y: number; start: number; west: boolean }[] = [];
   function load(w: World) {
+    tracks.length = lastStep = 0;
     world = w;
     cache = undefined;
     sheet = canvasOf(w.tiles.sheet);
@@ -243,31 +279,25 @@ export function renderer(root: HTMLElement, screen: HTMLCanvasElement) {
     pen.fillStyle = out ? "#0f0d17" : "#1d1a2b";
     pen.fillRect(0, 0, VW, VH);
     pen.drawImage(D.below, D.x0 * T - cx, D.y0 * T - cy);
-    if (out && t)
-      for (let y = Math.floor(cy / T); y <= (cy + VH) / T; y++)
-        for (let x = Math.floor(cx / T); x <= (cx + VW) / T; x++) {
-          // light on the water
-          const n = place.ground[y * place.w + x];
-          if (
-            x < 0 ||
-            x >= place.w ||
-            !n ||
-            !world.tiles.list[n - 1].name.includes("-255-") ||
-            !world.tiles.list[n - 1].name.startsWith("water")
-          )
-            continue;
-          const k = hash(x, y, 40),
-            s = (t * 0.5 + k * 7) % 3;
-          if (s < 0.9 && k > 0.35) {
-            pen.fillStyle = s < 0.3 || s > 0.6 ? "#6db2b8" : "#ffe2b0";
-            pen.fillRect(
-              x * T - cx + Math.floor(k * 9),
-              y * T - cy + Math.floor(hash(x, y, 41) * 14),
-              s < 0.3 || s > 0.6 ? 2 : 4,
-              1,
-            );
-          }
-        }
+    const step = Math.floor(walked / 2);
+    if (out && t) {
+      for (const w of D.water)
+        if (w.x >= cx - 8 && w.x < cx + VW + 8 && w.y >= cy - 6 && w.y < cy + VH + 6)
+          ripple(pen, t + w.phase, w.x - cx, w.y - cy);
+      if (moving && step !== lastStep) {
+        const ground = place.ground[Math.floor(py / T) * place.w + Math.floor(px / T)];
+        if (world.tiles.list[ground - 1]?.name.startsWith("path-"))
+          tracks.push({
+            x: Math.round(px),
+            y: Math.round(py) + 5,
+            start: t,
+            west: face === 2 && flip,
+          });
+      }
+      while (tracks.length && t - tracks[0].start >= 0.4) tracks.shift();
+      for (const d of tracks) scuff(pen, t - d.start, d.x - cx, d.y - cy, d.west);
+    } else tracks.length = 0;
+    lastStep = step;
     const f = moving ? Math.floor(walked) % 4 : 0;
     pen.fillStyle = "rgba(29,20,43,.35)";
     pen.fillRect(Math.round(px) - 5 - cx, Math.round(py) + 5 - cy, 10, 2);
@@ -277,20 +307,32 @@ export function renderer(root: HTMLElement, screen: HTMLCanvasElement) {
     pen.drawImage(hero, f * 16, face * 24, 16, 24, -8, 0, 16, 24);
     pen.restore();
     pen.drawImage(D.above, D.x0 * T - cx, D.y0 * T - cy);
+    for (const tip of D.tips) {
+      if (tip.x + T < cx || tip.x > cx + VW || tip.y + T < cy || tip.y > cy + VH) continue;
+      const gust = t ? Math.sin(t * 2.2 - tip.phase) + 0.36 * Math.sin(t * 4.4 - tip.phase) : 0;
+      pen.drawImage(
+        sheet,
+        (tip.tile % COLUMNS) * T,
+        Math.floor(tip.tile / COLUMNS) * T,
+        T,
+        T,
+        tip.x - cx + Math.round(gust * 0.7),
+        tip.y - cy,
+        T,
+        T,
+      );
+    }
     if (out && t)
-      for (const s of place.smoke)
-        for (let k = 0; k < 5; k++) {
-          const a = (t * 0.32 + k / 5 + s.x * 0.37) % 1,
-            x = s.x * T - cx + Math.sin(a * 5 + s.y) * 3 + a * 9,
-            y = s.y * T - cy - a * 30,
-            r = 1 + Math.floor(a * 4);
-          pen.fillStyle = `rgba(233,222,232,${(1 - a) * 0.5})`;
-          pen.fillRect(Math.round(x), Math.round(y), r, r);
-        }
+      for (const s of place.smoke) {
+        const x = s.x * T - cx,
+          y = s.y * T - cy;
+        if (x >= -24 && x < VW + 10 && y >= 0 && y < VH + 40)
+          chimney(pen, t + hash(s.x, s.y, 47) * 3, x, y);
+      }
     // Dusk, with a hole for every lamp
     const L = light.getContext("2d")!;
     L.globalCompositeOperation = "source-over";
-    L.fillStyle = out ? "rgb(150,130,186)" : "rgb(140,120,150)";
+    L.fillStyle = out ? "rgb(225,224,238)" : "rgb(140,120,150)";
     L.fillRect(0, 0, VW, VH);
     L.globalCompositeOperation = "lighter";
     L.imageSmoothingEnabled = false;

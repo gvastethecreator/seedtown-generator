@@ -125,7 +125,7 @@ export type Terrain = ReturnType<typeof terrain>;
 
 export function paintGround(tiles: Tiles, ground: Terrain) {
   const { W, H, at, water, rock, path, wood, land, built, isRock, top, put, place } = ground;
-  const nearLand = (x: number, y: number): Land => {
+  const nearLand = (x: number, y: number): Land | undefined => {
     for (let r = 1; r < 3; r++)
       for (const [dx, dy] of [
         [0, 1],
@@ -138,24 +138,21 @@ export function paintGround(tiles: Tiles, ground: Terrain) {
         [-1, 1],
       ])
         if (!water[at(x + dx * r, y + dy * r)]) return land[at(x + dx * r, y + dy * r)];
-    return "grass";
+    return undefined;
   };
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x,
         h = hash(x, y, 2),
-        v = h < 0.52 ? 0 : 1 + Math.floor(((h - 0.52) / 0.48) * 11);
+        v = h < 0.35 ? 0 : 1 + Math.floor(((h - 0.35) / 0.65) * 11);
       const kind: Land = wood[i] > 0.5 && land[i] === "grass" ? "wood" : land[i];
       if (water[i]) {
-        const m = maskOf(
-          (dx, dy) => water[at(x + dx, y + dy)] === 1 || path[at(x + dx, y + dy)] === 2,
-        );
-        put(
-          place.ground,
-          x,
-          y,
-          waterTile(tiles, m, nearLand(x, y), m === 255 ? Math.floor(h * 14) : 0),
-        );
+        const shore = nearLand(x, y);
+        // Away from land, trace the edge of the underwater shelf instead.
+        const m = shore
+          ? maskOf((dx, dy) => water[at(x + dx, y + dy)] === 1 || path[at(x + dx, y + dy)] === 2)
+          : maskOf((dx, dy) => !nearLand(x + dx, y + dy));
+        put(place.ground, x, y, waterTile(tiles, m, shore, m === 255 ? Math.floor(h * 14) : 0));
       } else if (rock[i]) {
         const cap: Land = land[i] === "snow" ? "peak" : "high",
           kid = top(x, y) ? 2 : isRock(x, y + 1) ? 0 : 1;

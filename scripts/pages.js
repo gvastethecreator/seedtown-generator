@@ -7,8 +7,8 @@ const translations = {
     "Recorré un pueblo de píxeles y llevátelo a tu juego. Elegí un número y descargá su mundo para Godot o Tiled.",
   "Pick a number, walk through a pixel town and take the world into Godot or Tiled.":
     "Elegí un número, recorré un pueblo de píxeles y llevá ese mundo a Godot o Tiled.",
-  "A traveler at the inn in Eldford, surrounded by lanterns, trees and red roofs at dusk.":
-    "Un viajero en la posada de Eldford al atardecer, entre faroles, árboles y techos rojos.",
+  "A traveler at the inn in Eldford, surrounded by lanterns, trees and red roofs in the afternoon.":
+    "Un viajero en la posada de Eldford por la tarde, entre faroles, árboles y techos rojos.",
   en_US: "es_AR",
 };
 function page(spanish) {

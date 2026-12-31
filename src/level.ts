@@ -12,7 +12,7 @@ import { decorate } from "./plants";
 import { Pix } from "./pix";
 import { C } from "./palette";
 import { paintGround, terrain } from "./terrain";
-import { Tiles } from "./tiles";
+import { roofFor, Tiles } from "./tiles";
 
 const lands = MAP_TEMPLATES.filter((m) => m.id !== "shattered-archipelago");
 export class NoTown extends Error {}
@@ -52,7 +52,7 @@ export function makeWorld(input: string): World {
       list: tiles.list.map(({ name, solid }) => ({ name, solid })),
       sheet: tiles.sheet(COLUMNS),
     },
-    map: mapPixels(tiles, ground.place, ground.path),
+    map: mapPixels(tiles, ground.place, ground.path, buildings),
   };
 }
 
@@ -84,7 +84,12 @@ function validate(tiles: Tiles, places: Place[]) {
 }
 
 // One pixel per cell, using the uppermost tile with enough visible paint.
-function mapPixels(tiles: Tiles, w: Place, path: Uint8Array) {
+function mapPixels(
+  tiles: Tiles,
+  w: Place,
+  path: Uint8Array,
+  buildings: ReturnType<typeof layOutHouses>,
+) {
   const map = new Pix(w.w, w.h);
   const ave = tiles.list.map((t) => {
     let r = 0,
@@ -104,7 +109,7 @@ function mapPixels(tiles: Tiles, w: Place, path: Uint8Array) {
   for (let i = 0; i < w.w * w.h; i++) {
     // A one-cell road loses its edges when the whole tile is averaged.
     if (path[i] && !w.above[i] && !w.base[i]) {
-      map.d[i] = path[i] === 3 ? C.sand[2] : C.sand[3];
+      map.d[i] = path[i] === 3 ? C.brown[4] : C.sand[2];
       continue;
     }
     const v = (w.above[i] && ave[w.above[i] - 1]) ||
@@ -113,5 +118,14 @@ function mapPixels(tiles: Tiles, w: Place, path: Uint8Array) {
     bytes.set([...v, 255], i * 4);
   }
 
+  // Keep roofs readable at one pixel per tile without hiding the connecting roads.
+  for (const b of buildings) {
+    const roof = roofFor(b.role, b.variant);
+    map.r(b.x, b.y, b.w, b.h, roof[1]);
+    map.r(b.x, b.y, b.w - 1, 1, roof[4]);
+    map.r(b.x, b.y + 1, b.w - 1, b.h - 2, roof[2]);
+    map.r(b.x, b.y + b.h - 1, b.w, 1, C.brown[0]);
+    map.p(b.door.x, b.door.y, C.lamp[2]);
+  }
   return map;
 }

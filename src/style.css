@@ -641,11 +641,6 @@ main {
   color: white;
   text-decoration: underline;
 }
-@container (max-width:760px) {
-  .bar .site-language {
-    order: 5;
-  }
-}
 .take .site-language {
   float: right;
 }

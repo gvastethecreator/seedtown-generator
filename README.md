@@ -2,11 +2,11 @@
 
 [Play Seedtown](https://seedtown.gvaste.dev/). Generate a town, walk into its houses and take the whole region into Godot or Tiled.
 
-![A traveler outside Eldford’s inn at dusk](public/seedtown-28.png)
+![A traveler outside Eldford’s inn in the afternoon](public/eldford-28.png)
 
 ## Run
 
-With Bun 1.5, run `bun install --frozen-lockfile` and `bun run dev`. Open the local URL. Enter **28** for Eldford. Tap a roof to walk to its door, or use WASD or the arrow keys. Press **X** to see collisions and **M** for the map. The language link at the bottom switches between English and Spanish.
+With Bun 1.5, run `bun install --frozen-lockfile` and `bun run dev`. Open the local URL. Enter **28** for Eldford. Tap a roof to walk to its door, or use WASD or the arrow keys. Press **X** to see collisions and **M** for the map. Switch between English and Spanish in the expanded map or download panel.
 
 ## Export
 

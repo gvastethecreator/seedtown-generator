@@ -97,6 +97,20 @@ export const heroSheet = (): Pix => {
     for (let f = 0; f < 4; f++) {
       const up = f % 2;
       p.art(f * 16, row * 24 + 2 + (1 - up), body, K);
+      if (row === 2) {
+        const x = f * 16,
+          y = row * 24 + 13 - up;
+        p.art(
+          x,
+          y,
+          f === 1
+            ? ["eRR...", ".errR.", "...Rrr"]
+            : f === 3
+              ? ["......", "..eRrr", "eRR..."]
+              : ["......", "...err", "..rR..", "..R..."],
+          K,
+        );
+      }
       p.art(f * 16, row * 24 + 20, LEGS[row === 2 ? "e" : "s"][f], K);
     }
   });
