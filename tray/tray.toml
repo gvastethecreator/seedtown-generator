@@ -1,0 +1,5 @@
+name = "seedtown"
+id = "seedtown"
+icon = "../public/icon.png"
+url = "http://localhost:44312/"
+start = ["bun", "run", "dev", "--port", "44312"]

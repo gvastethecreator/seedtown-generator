@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f0d17" />
+    <meta
+      name="description"
+      content="Walk through a pixel town you can take into a game. Pick a number and download its world for Godot or Tiled."
+    />
+    <title>seedtown</title>
+    <link rel="canonical" href="https://seedtown.gvaste.dev/" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="seedtown" />
+    <meta
+      property="og:description"
+      content="Pick a number, walk through a pixel town and take the world into Godot or Tiled."
+    />
+    <meta property="og:url" content="https://seedtown.gvaste.dev/" />
+    <meta property="og:image" content="https://seedtown.gvaste.dev/seedtown-28.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="A traveler at the inn in Eldford, surrounded by lanterns, trees and red roofs at dusk."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="seedtown" />
+    <meta
+      name="twitter:description"
+      content="Pick a number, walk through a pixel town and take the world into Godot or Tiled."
+    />
+    <meta name="twitter:image" content="https://seedtown.gvaste.dev/seedtown-28.png" />
+    <meta
+      name="twitter:image:alt"
+      content="A traveler at the inn in Eldford, surrounded by lanterns, trees and red roofs at dusk."
+    />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/jersey-10.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/play.ts"></script>
+  </head>
+  <body>
+    <main class="game" style="visibility: hidden">
+      <canvas
+        class="screen"
+        tabindex="0"
+        role="application"
+        aria-label="Walkable world. Arrow keys or WASD to walk. X for bones, M for the map, R for another world, E to download."
+      ></canvas>
+      <div class="tags" aria-hidden="true"></div>
+      <div class="name" role="status"><b>Raising the land</b><span></span></div>
+      <div class="hint">Arrow keys or tap to walk</div>
+      <div class="say" hidden></div>
+      <div class="bar">
+        <button data-k="bones" aria-pressed="false" aria-keyshortcuts="X">
+          <kbd aria-hidden="true">X</kbd><span>Bones</span>
+        </button>
+        <button data-k="map" aria-pressed="false" aria-keyshortcuts="M" aria-controls="map">
+          <kbd aria-hidden="true">M</kbd><span>Map</span>
+        </button>
+        <nav class="site-language" aria-label="Language">
+          <a lang="en" hreflang="en" href="/">English</a
+          ><a lang="es" hreflang="es" href="/es/">Español</a>
+        </nav>
+        <form>
+          <label
+            ><span>Number</span
+            ><input
+              name="seed"
+              inputmode="numeric"
+              enterkeyhint="go"
+              maxlength="6"
+              autocomplete="off"
+              pattern="[0-9]{1,6}"
+              required
+          /></label>
+        </form>
+        <button data-k="another" aria-keyshortcuts="R">
+          <kbd aria-hidden="true">R</kbd><span>Another world</span>
+        </button>
+        <button data-k="take" class="gold" aria-haspopup="dialog" aria-keyshortcuts="E">
+          <kbd aria-hidden="true">E</kbd><span>Take it with you</span>
+        </button>
+      </div>
+      <div class="map" id="map" hidden>
+        <div class="chart">
+          <canvas aria-label="Your position in the region"></canvas>
+          <div class="towns"></div>
+          <i aria-hidden="true"></i>
+        </div>
+        <button class="expand" aria-label="Expand map" aria-haspopup="dialog">
+          <span>Expand</span>
+        </button>
+      </div>
+      <dialog class="atlas" aria-label="Region map">
+        <header>
+          <h2>Region map</h2>
+          <button autofocus>Close</button>
+        </header>
+        <div
+          class="viewport"
+          tabindex="0"
+          role="region"
+          aria-label="Map. Scroll with the arrow keys when zoomed in."
+        ></div>
+        <footer>
+          <span>You</span>
+          <nav class="site-language" aria-label="Language">
+            <a lang="en" hreflang="en" href="/">English</a
+            ><a lang="es" hreflang="es" href="/es/">Español</a>
+          </nav>
+          <button aria-label="Zoom out">−</button>
+          <output>1×</output>
+          <button aria-label="Zoom in">+</button>
+        </footer>
+      </dialog>
+      <dialog class="take" aria-labelledby="title">
+        <div>
+          <h2 id="title">Take it with you</h2>
+          <p class="facts"></p>
+          <div class="packs">
+            <section>
+              <h3 id="godot">Godot 4</h3>
+              <p>
+                Open project.godot and press F5. Collisions, doors, lights and a player are already
+                in.
+              </p>
+              <ul></ul>
+              <button data-pack="godot" aria-describedby="godot" autofocus>Download</button>
+            </section>
+            <section>
+              <h3 id="tiled">Tiled</h3>
+              <p>
+                Open world.tmx. Solid tiles carry their shape and every door says where it leads.
+              </p>
+              <ul></ul>
+              <button data-pack="tiled" aria-describedby="tiled">Download</button>
+            </section>
+          </div>
+          <nav class="site-language" aria-label="Language">
+            <a lang="en" hreflang="en" href="/">English</a
+            ><a lang="es" hreflang="es" href="/es/">Español</a>
+          </nav>
+          <button data-k="close">Back to the world</button>
+        </div>
+      </dialog>
+    </main>
+  </body>
+</html>

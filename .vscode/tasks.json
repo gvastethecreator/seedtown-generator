@@ -1,0 +1,66 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Dev from tray",
+      "type": "process",
+      "command": "bun",
+      "args": ["run", "tray"],
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Dev",
+      "type": "process",
+      "command": "bun",
+      "args": ["run", "dev"],
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Test",
+      "type": "process",
+      "command": "bun",
+      "args": ["test"],
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Lint",
+      "type": "process",
+      "command": "bun",
+      "args": ["run", "lint"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Format",
+      "type": "process",
+      "command": "bun",
+      "args": ["run", "format"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Typecheck",
+      "type": "process",
+      "command": "bun",
+      "args": ["run", "check"],
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "Build",
+      "type": "process",
+      "command": "bun",
+      "args": ["run", "build"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "Preview",
+      "type": "process",
+      "command": "bun",
+      "args": ["run", "preview"],
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}
