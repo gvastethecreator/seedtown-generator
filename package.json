@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "tray": "trayserve",
-    "dev": "vite --port 44312 --strictPort",
+    "dev": "vite --port 44392 --strictPort",
     "build": "tsc --noEmit && vite build && bun scripts/pages.js",
     "preview": "vite preview",
     "lint": "oxlint src test",
